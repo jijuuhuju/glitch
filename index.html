@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8"><title>文字化け解読&作成</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://w3.org viewBox=%220 0 100 100%22><style>@keyframes glitch { 0% { transform: skew(0deg); opacity: 1; } 20% { transform: skew(-10deg) translate(-2px, 1px); opacity: 0.8; color: %23ff0055; } 25% { transform: skew(15deg) translate(3px, -1px); opacity: 0.9; color: %2300ffcc; } 30% { transform: skew(0deg); opacity: 1; color: %23333; } 70% { transform: scaleY(1); } 72% { transform: scaleY(0.3) skew(-20deg); color: %23ffcc00; } 75% { transform: scaleY(1); } }</style><text y=%22.85em%22 x=%225%22 font-size=%2290%22 font-family=%22monospace%22 font-weight=%22bold%22 style=%22animation: glitch 1.5s infinite step-end;%22>A</text></svg>">
+    <style>
+        body { font-family: sans-serif; background: #0a0f1d; color: #00ffcc; text-align: center; padding: 20px; margin: 0; background-image: radial-gradient(circle at 50% 50%, #14233c 0%, #0a0f1d 80%); }
+        .card { background: rgba(16, 24, 48, 0.85); padding: 25px; border-radius: 16px; border: 1px solid #00ffcc; box-shadow: 0 0 20px rgba(0, 255, 204, 0.2); width: 330px; margin: 0 auto; box-sizing: border-box; backdrop-filter: blur(8px); }
+        h2 { margin-top: 0; color: #ff0055; font-size: 22px; text-shadow: 0 0 10px rgba(255, 0, 85, 0.6); letter-spacing: 1px; }
+        label { font-weight: bold; color: #8a99ad; display: block; text-align: left; margin: 10px 0 4px; font-size: 12px; }
+        input, textarea, select { width: 100%; padding: 10px; margin-bottom: 12px; box-sizing: border-box; border: 1px solid #1f365d; border-radius: 8px; background: #070b14; color: #fff; font-size: 13px; transition: 0.3s; }
+        input:focus, textarea:focus, select:focus { border-color: #00ffcc; outline: none; box-shadow: 0 0 8px rgba(0, 255, 204, 0.4); }
+        .btn-group { display: flex; gap: 8px; margin-bottom: 12px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-size: 13px; color: #fff; transition: 0.2s; }
+        .btn-bake { background: #ff0055; box-shadow: 0 4px 12px rgba(255, 0, 85, 0.3); }
+        .btn-bake:hover { background: #ff3377; transform: translateY(-1px); }
+        .btn-decode { background: #0077ff; box-shadow: 0 4px 12px rgba(0, 119, 255, 0.3); }
+        .btn-decode:hover { background: #3399ff; transform: translateY(-1px); }
+        textarea[readonly] { background: #05080f; color: #ffcc00; border-color: #332200; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>文字化けシステム</h2>
+        
+        <label>🧪 モード選択</label>
+        <select id="t-mode">
+            <option value="sjis">🧵 糸辺モード（王道バグ）</option>
+            <option value="slide">🔮 暗号モード（スライド）</option>
+            <option value="reverse">🙃 逆立ちモード（反転）</option>
+            <option value="alien">👽 宇宙人モード（16進数）</option>
+        </select>
+        
+        <label>📥 入力する文字</label>
+        <input type="text" id="t-input" placeholder="ここに文字を入力してください...">
+        
+        <div class="btn-group">
+            <button class="btn btn-bake" onclick="makeBake()">文字化けにする</button>
+            <button class="btn btn-decode" onclick="onDecode()">元に戻して解読</button>
+        </div>
+        
+        <label>📤 変換結果</label>
+        <textarea id="t-output" readonly placeholder="ボタンを押すとここに結果が出ます" rows="3"></textarea>
+    </div>
+
+<script>
+    function toSjis(t) { try { let b = new TextEncoder().encode(t), r = ""; for (let i = 0; i < b.length; i += 2) r += String.fromCharCode((b[i] << 8) | (b[i+1] || 0x41)); return r; } catch(e) { return "縺ゅ≠"; } }
+    function fromSjis(bK) { try { let b = []; for (let i = 0; i < bK.length; i++) { let c = bK.charCodeAt(i); b.push((c >> 8) & 0xFF); b.push(c & 0xFF); } return new TextDecoder().decode(new Uint8Array(b)).replace(/\0/g, ''); } catch(e) { return "解読エラー"; } }
+
+    function makeBake() {
+        const input = document.getElementById('t-input').value.trim(), mode = document.getElementById('t-mode').value; if(!input) return alert("文字を入力してください");
+        let res = "";
+        if(mode==="sjis") res = toSjis(input);
+        else if(mode==="slide") { for(let i=0; i<input.length; i++) res += String.fromCharCode(input.charCodeAt(i) + 50); }
+        else if(mode==="reverse") res = input.split("").reverse().join("");
+        else new TextEncoder().encode(input).forEach(b => res += b.toString(16).toUpperCase() + "%");
+        document.getElementById('t-output').value = res;
+    }
+    function onDecode() {
+        const input = document.getElementById('t-input').value.trim(), mode = document.getElementById('t-mode').value; if(!input) return alert("文字を入力してください");
+        let res = "";
+        if(mode==="sjis") res = fromSjis(input);
+        else if(mode==="slide") { for(let i=0; i<input.length; i++) res += String.fromCharCode(input.charCodeAt(i) - 50); }
+        else if(mode==="reverse") res = input.split("").reverse().join("");
+        else { try { let arr = input.split("%").filter(Boolean).map(h => parseInt(h, 16)); res = new TextDecoder().decode(new Uint8Array(arr)); } catch(e) { res = "解読できませんでした"; } }
+        document.getElementById('t-output').value = res;
+    }
+</script>
+</body>
+</html>
